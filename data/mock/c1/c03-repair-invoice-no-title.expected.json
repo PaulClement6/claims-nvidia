@@ -1,0 +1,60 @@
+{
+  "document_type": "repair_invoice",
+  "fields": [
+    {
+      "name": "invoice_number",
+      "value": "ZH-4417",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "ZH-4417"
+    },
+    {
+      "name": "invoice_date",
+      "value": "2026-10-05",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "2026-10-05"
+    },
+    {
+      "name": "repair_company",
+      "value": "Zgraggen Holzbau GmbH",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "Zgraggen Holzbau GmbH"
+    },
+    {
+      "name": "total",
+      "value": 1204.0,
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "CHF 1,204.00"
+    },
+    {
+      "name": "customer_name",
+      "value": "Beat Odermatt",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "Beat Odermatt"
+    }
+  ],
+  "line_items": [
+    {
+      "description": "Remove the old railing, per hour",
+      "quantity": 2,
+      "unit_price": 94.0,
+      "amount": 188.0
+    },
+    {
+      "description": "Larch railing, made to measure, per metre",
+      "quantity": 5,
+      "unit_price": 128.0,
+      "amount": 640.0
+    },
+    {
+      "description": "Fit and oil the new railing, per hour",
+      "quantity": 4,
+      "unit_price": 94.0,
+      "amount": 376.0
+    }
+  ]
+}

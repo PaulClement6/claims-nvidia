@@ -1,0 +1,170 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/Contents 8 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 7 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 /Trans <<
+
+>> 
+  /Type /Page
+>>
+endobj
+5 0 obj
+<<
+/PageMode /UseNone /Pages 7 0 R /Type /Catalog
+>>
+endobj
+6 0 obj
+<<
+/Author () /CreationDate (D:20000101000000+00'00') /Creator (anonymous) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (unspecified) /Title (Invoice) /Trapped /False
+>>
+endobj
+7 0 obj
+<<
+/Count 1 /Kids [ 4 0 R ] /Type /Pages
+>>
+endobj
+8 0 obj
+<<
+/Length 3486
+>>
+stream
+1 0 0 1 0 0 cm  BT /F1 12 Tf 14.4 TL ET
+.05 .45 .45 rg
+n 0 823.8898 595.2756 18 re f*
+0 0 0 rg
+BT /F2 18 Tf 21.6 TL ET
+BT 1 0 0 1 56 785.8898 Tm (Gruppenpraxis Rebberg AG) Tj T* ET
+BT /F1 8.5 Tf 10.2 TL ET
+BT 1 0 0 1 56 769.8898 Tm (Rebbergstrasse 40, 8215 Hallau) Tj T* ET
+BT /F1 8.5 Tf 10.2 TL ET
+BT 1 0 0 1 56 758.8898 Tm (Tel. +41 52 555 64 07  |  praxis@rebberg.example) Tj T* ET
+BT /F1 8.5 Tf 10.2 TL ET
+BT 1 0 0 1 56 747.8898 Tm (UID CHE-000.000.000  |  IBAN CH00 0000 0000 0000 0000 0) Tj T* ET
+.05 .45 .45 RG
+n 56 729.8898 m 539.2756 729.8898 l S
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 691.8898 Tm (Urs Betschart) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 678.8898 Tm (Unterdorf 3) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 665.8898 Tm (8215 Hallau) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 652.8898 Tm (Switzerland) Tj T* ET
+BT /F2 9 Tf 10.8 TL ET
+BT 1 0 0 1 330 691.8898 Tm (Date:) Tj T* ET
+BT /F1 9 Tf 10.8 TL ET
+BT 1 0 0 1 420 691.8898 Tm (2026-08-19) Tj T* ET
+BT /F2 9 Tf 10.8 TL ET
+BT 1 0 0 1 330 678.8898 Tm (Invoice no.:) Tj T* ET
+BT /F1 9 Tf 10.8 TL ET
+BT 1 0 0 1 420 678.8898 Tm (GR-26-3305) Tj T* ET
+BT /F2 16 Tf 19.2 TL ET
+BT 1 0 0 1 56 601.8898 Tm (Invoice) Tj T* ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 56 575.8898 Tm (Patient:) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 170 575.8898 Tm (Urs Betschart) Tj T* ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 56 559.8898 Tm (Treatment date:) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 170 559.8898 Tm (2026-08-12) Tj T* ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 56 543.8898 Tm (Diagnosis:) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 170 543.8898 Tm (sprain of the right ankle) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 519.8898 Tm (Findings: swelling of the ankle, no fracture on the X-ray.) Tj T* ET
+.933333 .933333 .933333 rg
+n 52 485.8898 491.2756 17 re f*
+0 0 0 rg
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 56 490.8898 Tm (Description) Tj T* ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 350 490.8898 Tm (Qty) Tj T* ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 410 490.8898 Tm (Unit \(CHF\)) Tj T* ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 471.5156 490.8898 Tm (Amount \(CHF\)) Tj T* ET
+.827451 .827451 .827451 RG
+n 52 484.8898 m 543.2756 484.8898 l S
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 472.8898 Tm (Emergency consultation, 30 minutes) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 350 472.8898 Tm (1) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 410 472.8898 Tm (118.60) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 508.6956 472.8898 Tm (118.60) Tj T* ET
+.827451 .827451 .827451 RG
+n 52 466.8898 m 543.2756 466.8898 l S
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 454.8898 Tm (X-ray of the ankle, two views) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 350 454.8898 Tm (1) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 410 454.8898 Tm (86.00) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 514.2556 454.8898 Tm (86.00) Tj T* ET
+.827451 .827451 .827451 RG
+n 52 448.8898 m 543.2756 448.8898 l S
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 56 436.8898 Tm (Ankle support, size M) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 350 436.8898 Tm (1) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 410 436.8898 Tm (59.90) Tj T* ET
+BT /F1 10 Tf 12 TL ET
+BT 1 0 0 1 514.2556 436.8898 Tm (59.90) Tj T* ET
+.827451 .827451 .827451 RG
+n 52 430.8898 m 543.2756 430.8898 l S
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 330 412.8898 Tm (Total) Tj T* ET
+BT /F2 10 Tf 12 TL ET
+BT 1 0 0 1 485.3656 412.8898 Tm (CHF 264.50) Tj T* ET
+BT /F1 9 Tf 10.8 TL ET
+BT 1 0 0 1 56 358.8898 Tm (Payable within 30 days to the account above.) Tj T* ET
+ 
+endstream
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000061 00000 n 
+0000000102 00000 n 
+0000000209 00000 n 
+0000000321 00000 n 
+0000000524 00000 n 
+0000000592 00000 n 
+0000000843 00000 n 
+0000000902 00000 n 
+trailer
+<<
+/ID 
+[<91958db95c0645225d0378583984e156><91958db95c0645225d0378583984e156>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 6 0 R
+/Root 5 0 R
+/Size 9
+>>
+startxref
+4439
+%%EOF

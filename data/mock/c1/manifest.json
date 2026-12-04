@@ -1,0 +1,80 @@
+{
+  "set": "c1",
+  "version": 1,
+  "issue": 21,
+  "purpose": "Classification set of issue #21: look-alike repair and medical documents, and documents that are no claim document (type unknown, no field). A development set, not a held-out set.",
+  "documents": [
+    {
+      "file": "c01-repair-invoice.pdf",
+      "document_type": "repair_invoice",
+      "kind": "text",
+      "case": "a conventional repair invoice"
+    },
+    {
+      "file": "c02-repair-quote.pdf",
+      "document_type": "repair_quote",
+      "kind": "text",
+      "case": "a quote on the layout of c01"
+    },
+    {
+      "file": "c03-repair-invoice-no-title.pdf",
+      "document_type": "repair_invoice",
+      "kind": "text",
+      "case": "an invoice with no title"
+    },
+    {
+      "file": "c04-repair-cost-estimate.pdf",
+      "document_type": "repair_quote",
+      "kind": "text",
+      "case": "a detailed cost estimate: a quote"
+    },
+    {
+      "file": "c05-medical-invoice.pdf",
+      "document_type": "medical_invoice",
+      "kind": "text",
+      "case": "a conventional medical invoice"
+    },
+    {
+      "file": "c06-medical-report.pdf",
+      "document_type": "medical_report",
+      "kind": "text",
+      "case": "a report on the layout of c05"
+    },
+    {
+      "file": "c07-medical-invoice-diagnosis.pdf",
+      "document_type": "medical_invoice",
+      "kind": "text",
+      "case": "an invoice that names a diagnosis"
+    },
+    {
+      "file": "c08-medical-report-cost.pdf",
+      "document_type": "medical_report",
+      "kind": "text",
+      "case": "a report that names a cost"
+    },
+    {
+      "file": "c09-menu.pdf",
+      "document_type": "unknown",
+      "kind": "text",
+      "case": "a restaurant menu: no claim document"
+    },
+    {
+      "file": "c10-letter.pdf",
+      "document_type": "unknown",
+      "kind": "text",
+      "case": "a personal letter: no claim document"
+    },
+    {
+      "file": "c11-price-list.pdf",
+      "document_type": "unknown",
+      "kind": "text",
+      "case": "a price list: no claim document"
+    },
+    {
+      "file": "c12-notice.pdf",
+      "document_type": "unknown",
+      "kind": "text",
+      "case": "a notice of a library: no claim document"
+    }
+  ]
+}

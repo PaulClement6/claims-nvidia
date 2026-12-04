@@ -33,7 +33,7 @@ from tests.reader_contract import MOCK
 
 ROOT = MOCK.parents[1]
 MP1 = MOCK / "mp1"
-NEW_SETS = frozenset({"n1", "mp1"})  # the folders of data/mock that are not the kit
+NEW_SETS = frozenset({"n1", "mp1", "c1"})  # folders of data/mock that are not the kit
 STEMS = [
     "mp1-01-repair-invoice-carried-forward",
     "mp1-02-medical-invoice-continued",

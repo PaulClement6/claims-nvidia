@@ -1,0 +1,60 @@
+{
+  "document_type": "repair_quote",
+  "fields": [
+    {
+      "name": "quote_number",
+      "value": "AV-Q-0827",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "AV-Q-0827"
+    },
+    {
+      "name": "quote_date",
+      "value": "2026-08-27",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "2026-08-27"
+    },
+    {
+      "name": "repair_company",
+      "value": "Aebischer & Vonlanthen Sanitaer AG",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "Aebischer & Vonlanthen Sanitaer AG"
+    },
+    {
+      "name": "total",
+      "value": 744.5,
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "CHF 744.50"
+    },
+    {
+      "name": "customer_name",
+      "value": "Regula Achermann",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "Regula Achermann"
+    }
+  ],
+  "line_items": [
+    {
+      "description": "Find and open the leak in the wall",
+      "quantity": 3,
+      "unit_price": 118.0,
+      "amount": 354.0
+    },
+    {
+      "description": "Replace the copper pipe, per metre",
+      "quantity": 3,
+      "unit_price": 48.5,
+      "amount": 145.5
+    },
+    {
+      "description": "Close and plaster the wall",
+      "quantity": 1,
+      "unit_price": 245.0,
+      "amount": 245.0
+    }
+  ]
+}

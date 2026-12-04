@@ -263,7 +263,7 @@ A missing value is a field that is absent, `null` or blank text, or a field of a
 - **Verified** = the value is right and its source is on the expected page. The value and the page are measured apart: a right value on the wrong page counts in the accuracy, but not as verified.
 - **Pass rate** = documents with every expected field verified, and with no error of the reader / documents. Extra fields, the type and the line items do not change it.
 - **Line items** are compared by position (description as text; quantity, unit price and amount to the cent), and reported apart: lines right / lines expected, and documents with every line right. They are not in the field accuracy and not in the pass rate.
-- **Type**: the harness counts how many documents `classify` names right. The confusion table is issue #21.
+- **Type**: the harness counts how many documents `classify` names right. Since issue #21 the report also holds the confusion table (the true type against the type that `classify` gave), the documents that are no claim document and give `unknown`, the claim documents that give `unknown`, and the look-alike errors. A `classify` that got no answer of the model is counted apart (`no_answer`): a failure is not an abstention. A report that does not say how `classify` ended shows "not available" for these numbers, never 0.
 - **Failures**: a document whose reader raised stays in every denominator, with every field missing and the error in the report. A document whose `expected.json` is absent or broken cannot be scored: the report lists it in `answer_key_errors` and says `complete: false`.
 - **Runs**: each run has its own numbers (`run_details`). The page and the tables add the counts of all runs (`pooled`). `summary` gives the mean, the lowest and the highest value of each run, and the spread (highest − lowest).
 - **Four measures, kept apart.** Field accuracy (right values / expected fields), the strict document pass rate, classification (the type that `classify` names right / documents) and line items (lines right / lines expected) are four numbers. Only the first two are about the fields. The summary gives each one per run (mean, lowest, highest), and the page "Metrics" shows each in its own tile.
@@ -627,3 +627,35 @@ Risks of the document scope (it is off, so nothing is fixed):
 - On a scan the page of a field is the claim of the model: 12 of 21 right against 16 of 21.
 
 Limits: 8 mock documents from one generator, 3 runs on one day, one prompt; each finding rests on 1 to 3 documents. The raw answers and the runner of the experiment are not in git (`backend/.dev-data/issue-126/` on Nikola's machine).
+
+## Classification with Omni (issue #21)
+
+Measured on 2026-12-01 on the kit (35 documents), on C1 (12 mock documents in `data/mock/c1/`, `--set c1`, not in the kit: look-alike repair and medical documents, and 4 documents that are no claim document) and on N1, 3 runs per configuration. **Result: the defaults do not change.** The harness reports the confusion table and the numbers of the issue. The method, the rules written before the runs, every number and the limits are in [`EVALUATION-ISSUE-21.md`](EVALUATION-ISSUE-21.md).
+
+- **The numbers of the issue, for the default:** 93 of 105 right types on the kit (the 12 others are the 4 damage photos, which give `unknown`: issue #25), and `unknown` for 5 of 12 cases of a document that is no claim document.
+- **The default does not abstain well, and this is not solved.** It reads a price list as a repair quote in 3 of 3 runs and stores 5 line items; it reads a menu as a receipt in 3 of 3 runs.
+- **Look-alike pairs:** 0 errors (repair invoice and quote, medical invoice and report) in every configuration.
+- **Two options exist and are off:** a classify prompt that says what each type is (`--omni classify_prompt=v2`), and one call that gives the type and reads page 1 (`--omni combined=on`). Neither met the rules.
+
+| Measure (3 runs) | A: the default | B: `classify_prompt=v2` | C: B and `combined=on` |
+|---|---|---|---|
+| Kit, right types of 105 | 93 | 96 | 93 |
+| C1, the 8 claim documents, right types of 24 | 24 | 24 | 24 |
+| **C1, the 4 other documents give `unknown`, of 12** | **5** | 9 | 12 |
+| `classify` with no answer of the model | 0 | 0 | 1 (N1, a cut answer) |
+| Kit, right fields per run, of 132 | 94, 88, 87 | 92, 91, 90 | 105, 105, 104 |
+| **Kit, wrong values at >= 0.8 per run** | 6, 6, 7 | 6, 6, 7 | 4, 4, 4 |
+| the same, amounts, dates and identifiers | 0 | 0 | 0 |
+| Kit, right line items per run, of 73 | 51, 50, 50 | 50, 50, 48 | 47, 50, 50 |
+| N1, wrong values at >= 0.8 per run | no run | 0, 0, 0 | 0, 0, 0 |
+| Kit, requests | 198 | 198 | 105 (-47 %) |
+| Kit, seconds per document, mean / median | 6.23 / 5.66 | 6.92 / 5.22 | 4.08 / 3.62 |
+| Kit, prompt + completion tokens | 497,618 | 528,335 | 612,338 (+23 %) |
+
+- **Rules not met:** B3 (9 of 12 `unknown`), B7 (2 fields stored for the menu) and B8 (line items); C1 (one photo that B names is lost), C2 (one classification failed: the combined answer was cut and the type was lost with it), C5 (line items) and C7 by the strict count.
+- **The gain in right fields of C is not proven.** The same default settings read 341 of 396 kit fields on 2026-11-25 and 269 on 2026-12-01 (issue #137). That difference (24 fields per run) is larger than the gain of C against A on one day (15 fields per run). A alone moved between 87 and 94.
+- **Fewer requests are not fewer tokens:** the combined prompt holds the schema of every type.
+- **The wrong values at 0.8 or more are all texts:** the four category fields (`cause`, `diagnosis` twice, `offence`) in every run, and for A and B also the `provider` of two medical invoices.
+- **One correction after the runs:** an answer of `classify` that names a key twice is a failure, not the last of the two types. The 750 saved answers, read again offline through the corrected reader, give the saved result for 477 of 477 document reads.
+
+Limits: 56 mock documents in English, 3 runs on one day, one model; C1 is a development set whose authors wrote the prompt `v2`, and each finding about a document that is no claim document rests on 4 documents; A has no N1 run; the run reports, the raw answers and the runner are not in git (`backend/.dev-data/issue21/` on Nikola's machine).

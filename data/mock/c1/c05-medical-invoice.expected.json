@@ -1,0 +1,60 @@
+{
+  "document_type": "medical_invoice",
+  "fields": [
+    {
+      "name": "provider",
+      "value": "Praxis am Muehlebach AG",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "Praxis am Muehlebach AG"
+    },
+    {
+      "name": "patient_name",
+      "value": "Selina Rohrer",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "Selina Rohrer"
+    },
+    {
+      "name": "invoice_number",
+      "value": "PM-70412",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "PM-70412"
+    },
+    {
+      "name": "invoice_date",
+      "value": "2026-07-08",
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "2026-07-08"
+    },
+    {
+      "name": "total",
+      "value": 174.2,
+      "confidence": 1.0,
+      "page": 1,
+      "snippet": "CHF 174.20"
+    }
+  ],
+  "line_items": [
+    {
+      "description": "Consultation, 25 minutes",
+      "quantity": 1,
+      "unit_price": 92.4,
+      "amount": 92.4
+    },
+    {
+      "description": "Blood count in the practice laboratory",
+      "quantity": 1,
+      "unit_price": 37.8,
+      "amount": 37.8
+    },
+    {
+      "description": "Tetanus booster vaccination",
+      "quantity": 1,
+      "unit_price": 44.0,
+      "amount": 44.0
+    }
+  ]
+}
