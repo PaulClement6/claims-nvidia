@@ -94,11 +94,11 @@ systemctl --user status claims-backend claims-frontend openshell-gateway
 journalctl --user -u claims-backend -n 50
 cd ~/claims-nvidia/backend && set -a && . ../.env && set +a
 systemctl --user stop claims-backend      # the tests use port 8000
-uv run pytest -m "sandbox or live"        # 9 tests, about 3 minutes, real model and real sandboxes
+uv run pytest -m "sandbox or live"        # 12 tests, about 12 minutes, real model and real sandboxes
 systemctl --user start claims-backend
 ```
 
-Result on 2026-11-13: 9 of 9 pass. In the browser: claim file 3 gives `investigation` (130 points, 7 signals), and the confinement test gives 5 denials of 5.
+Result on 2026-11-13: 9 of 9 pass. In the browser: claim file 3 gives `investigation` (130 points, 7 signals), and the confinement test gives 5 denials of 5. Result on 2026-12-04, on `7e444f4`: 12 of 12 pass in about 12 minutes. The demo is down during the run.
 
 ## For the intern
 
