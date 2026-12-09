@@ -424,11 +424,16 @@ def _score(
     classified, t_classify, classify_error = _timed(
         lambda: reader.classify(document, data), clock
     )
+    # Issue #21: how `classify` ended, read before `extract`: it may ask the model
+    # again, and a later answer must not hide a failure. None: the reader says nothing.
+    outcome = getattr(reader, "last_classify", None)
     out, t_extract, extract_error = _timed(
         lambda: reader.extract(document, data, doc.workflow), clock
     )
     if classify_error is None and not isinstance(classified, str):
         classify_error, classified = f"returned {type(classified).__name__}", None
+    if classify_error:  # it raised, or gave no text: no answer either
+        outcome = "failed"
     if extract_error is None and not isinstance(out, Extraction):
         extract_error, out = f"returned {type(out).__name__}", None
     error = "; ".join(
@@ -468,7 +473,10 @@ def _score(
         "workflow": doc.workflow,
         "pages": document.pages,
         "classified": classified,
-        "classified_right": classified == key["document_type"],
+        # an "unknown" after a failure is not a type that the reader named (#21)
+        "classified_right": classified == key["document_type"]
+        and outcome in (None, "answer"),
+        "classify_outcome": outcome if outcome in OUTCOMES else None,
         "extracted_type": out.document_type.value if out else None,
         "seconds": {
             "classify": t_classify,
@@ -534,6 +542,56 @@ def _aggregate(docs: list[dict[str, Any]]) -> dict[str, Any]:
             "accuracy": _share(lines_right, lines_expected),
         },
         "seconds": _timing([d["seconds"]["total"] for d in docs]),
+    }
+
+
+OUTCOMES = ("answer", "unreadable", "failed")  # `OmniReader.last_classify`
+NO_ANSWER = "no_answer"  # a column: `classify` gave "unknown" with no answer of a model
+LOOK_ALIKE = (("repair_invoice", "repair_quote"), ("medical_invoice", "medical_report"))
+
+
+def _classification(docs: list[dict[str, Any]]) -> dict[str, Any]:
+    """Issue #21: the confusion table (true type, then the type of `classify`, then
+    a count of documents) and the numbers that follow from it. A document whose
+    `classify` failed or could not read the bytes is in the column `no_answer`,
+    never in `unknown`: a failure is not an abstention.
+
+    `outcomes` is False when a document does not say how `classify` ended (the
+    fixture reader, a report from before #21). Its "unknown" can then be a failure,
+    so every number about `unknown` and about failures is None (not available),
+    never 0. The table still shows what `classify` returned."""
+    types = [t.value for t in DocumentType]
+    unknown = DocumentType.unknown.value
+    claim_types = [t for t in types if t != unknown]
+    table = {t: dict.fromkeys([*types, NO_ANSWER], 0) for t in types}
+    ends = [d.get("classify_outcome") for d in docs]
+    for d, end in zip(docs, ends, strict=True):
+        said = d.get("classified")
+        answered = said in types and end in (None, "answer")
+        table[d["document_type"]][str(said) if answered else NO_ANSWER] += 1
+    known = all(end in OUTCOMES for end in ends)
+    non_claim = sum(table[unknown].values())
+    claim = sum(sum(table[t].values()) for t in claim_types)
+    false_unknown = sum(table[t][unknown] for t in claim_types)
+    typed = [d for d in docs if d.get("classified") and d.get("extracted_type")]
+    return {
+        "table": table,
+        "outcomes": known,
+        "failed": sum(e == "failed" for e in ends) if known else None,
+        "unreadable": sum(e == "unreadable" for e in ends) if known else None,
+        # documents that are no claim document, and those that give `unknown`
+        "non_claim": non_claim,
+        "unknown_right": table[unknown][unknown] if known else None,
+        "unknown_recall": _share(table[unknown][unknown], non_claim) if known else None,
+        # claim documents, and those that give `unknown`
+        "claim": claim,
+        "false_unknown": false_unknown if known else None,
+        "false_unknown_rate": _share(false_unknown, claim) if known else None,
+        # one type of a pair taken for the other
+        "look_alike": {f"{a}/{b}": table[a][b] + table[b][a] for a, b in LOOK_ALIKE},
+        # `classify` and `extract` name two types (of the documents where both ran)
+        "types_compared": len(typed),
+        "type_disagreement": sum(d["classified"] != d["extracted_type"] for d in typed),
     }
 
 
@@ -815,7 +873,9 @@ def _omni(
         "thinking": o.thinking,
         "reasoning_budget": o.reasoning_budget,
         "prompt": o.prompt,
-        "prompt_sha256": omni.prompt_sha256(o.prompt, o.scope),
+        "prompt_sha256": omni.prompt_sha256(
+            o.prompt, o.scope, o.classify_prompt, o.combined
+        ),
         "config_id": omni.config_id(o),
     }
     if o.scope != "page":
@@ -823,6 +883,8 @@ def _omni(
         # stays as #20 wrote it and old and new reports of it still combine
         settings["scope"] = o.scope
         settings["max_document_bytes"] = omni.MAX_DOCUMENT_BYTES
+    if o.classify_prompt != "v1" or o.combined:  # issue #21: named like the scope
+        settings |= {"classify_prompt": o.classify_prompt, "combined": o.combined}
     return make, settings, meter
 
 
@@ -847,6 +909,8 @@ OPTIONS: dict[str, Callable[[str], Any]] = {
     "timeout": float,
     "prompt": str,
     "scope": str,  # issue #126: page (one call per page) or document
+    "classify_prompt": str,  # issue #21: v1 or v2
+    "combined": _on_off,  # issue #21: the type and page 1 in one call
 }
 
 
@@ -995,7 +1059,7 @@ def _report(
     details = [
         {"run": i, **{k: v for k, v in r.items() if k not in ("run", "overall")}}
         | {"documents": (docs := [_rescored(d) for d in r["documents"]])}
-        | {"overall": _aggregate(docs)}
+        | {"overall": _aggregate(docs) | {"classification": _classification(docs)}}
         for i, r in enumerate(details, 1)
     ]
     every = [d for r in details for d in r["documents"]]
@@ -1026,6 +1090,7 @@ def _report(
         },
         "pooled": _aggregate(every)
         | {
+            "classification": _classification(every),
             "by_type": by_type,
             "by_kind": {k: _aggregate(kinds[k]) for k in order},
             "by_field": _by_field(every),
@@ -1354,6 +1419,44 @@ def _safety_line(report: dict[str, Any]) -> str:
     )
 
 
+def _confusion_text(c: dict[str, Any]) -> list[str]:
+    """Issue #21: the confusion table (the rows that have documents, the columns
+    that have a count) and the numbers of `_classification`, in markdown."""
+
+    def of(part: int | None, whole: int) -> str:
+        return "not available" if part is None else f"{part} of {whole}"
+
+    rows = {t: r for t, r in c["table"].items() if any(r.values())}
+    cols = [k for k in [*c["table"], NO_ANSWER] if any(r[k] for r in rows.values())]
+    pairs = ", ".join(f"{pair} {n}" for pair, n in c["look_alike"].items())
+    count = c["non_claim"] + c["claim"]
+    lines = [
+        "",
+        "Classification: the true type (rows), the type that `classify` gave (columns)",
+        "| | " + " | ".join(cols) + " |",
+        "|" + "---|" * (len(cols) + 1),
+    ]
+    lines += [
+        f"| {t} | " + " | ".join(str(r[k]) for k in cols) + " |"
+        for t, r in rows.items()
+    ]
+    lines += [
+        f"- Documents that are no claim document and give `unknown`: "
+        f"{of(c['unknown_right'], c['non_claim'])}; claim documents that give "
+        f"`unknown`: {of(c['false_unknown'], c['claim'])}",
+        f"- `classify` with no answer of the model: failed {of(c['failed'], count)}, "
+        f"unreadable {of(c['unreadable'], count)}; look-alike errors: {pairs}; "
+        f"`classify` and `extract` give two types: {c['type_disagreement']} of "
+        f"{c['types_compared']}",
+    ]
+    if not c["outcomes"]:
+        lines.append(
+            "- This report does not say how each `classify` ended: an `unknown` can "
+            "be a failure."
+        )
+    return lines
+
+
 def summary_text(report: dict[str, Any]) -> str:
     """A markdown summary for the terminal and the pull request. The counts are
     added over the runs."""
@@ -1386,6 +1489,7 @@ def summary_text(report: dict[str, Any]) -> str:
         _row("**All**", pooled),
         *(_row(f"kind: {k}", a) for k, a in pooled["by_kind"].items()),
         *(_row(t, a) for t, a in pooled["by_type"].items()),
+        *_confusion_text(pooled["classification"]),
     ]
     lines.append("")
     if report.get("combined_from"):

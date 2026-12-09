@@ -17,6 +17,7 @@ import os
 import re
 import threading
 import time
+from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -184,12 +185,57 @@ EXAMPLE = (
     + json.dumps(EXAMPLE_ANSWER)
     + f"\n{EXAMPLE_END}"
 )
-CLASSIFY = (
-    "What kind of document is this page? Answer with JSON only: "
-    '{"document_type": "<type>"}. The type is one of: '
+QUESTION = "What kind of document is this page?"
+ONE_TYPE = ' Answer with JSON only: {"document_type": "<type>"}. '
+# Issue #21: what makes each type, for the classify prompt `v2`. From the business
+# (docs/WORKFLOWS.md), never from a document of a test set.
+TYPES = {
+    "booking_confirmation": "a travel company confirms a booked trip: the traveller, "
+    "the dates, the price",
+    "cancellation_confirmation": "a travel company confirms that a booked trip is "
+    "cancelled, with the amount that it pays back",
+    "medical_certificate": "a doctor certifies that a person is not fit to travel or "
+    "to work from a date; it gives no detailed findings and no prices",
+    "repair_invoice": "a bill for repair work that is done: it asks for a payment",
+    "repair_quote": "an offer or a cost estimate for repair work that is not done "
+    "yet: no payment is due",
+    "damage_photo": "a photo of a damaged object or of a damaged part of a building, "
+    "not a page of text",
+    "police_report": "the police record an offence that a person reported",
+    "medical_invoice": "a bill of a doctor, a clinic or a hospital for a treatment: "
+    "it asks for a payment",
+    "medical_report": "a doctor describes the findings, the diagnosis and the "
+    "treatment of a patient; it asks for no payment, also when it names a cost",
+    "receipt": "the proof that a purchase was paid: the shop, the items, the amount "
+    "paid. A list of offers or prices is not a receipt",
+    "luggage_report": "an airline records luggage that is lost, late or damaged",
+}
+# How a classify prompt names the types: `v1` is #18, `v2` (issue #21) says what each
+# type is and when to abstain.
+KINDS = {
+    "v1": "The type is one of: "
     + ", ".join(t.value for t in DocumentType)
-    + '. Answer "unknown" when it is none of them.'
-)
+    + '. Answer "unknown" when it is none of them.',
+    "v2": "Decide by what the document does, not by its title or its layout. The "
+    "types:\n"
+    + "\n".join(f"- {name}: {text}." for name, text in TYPES.items())
+    + "\n- unknown: any other document or image, also when it shows prices, names or "
+    'dates. Answer "unknown" when no type fits clearly: never the nearest type.',
+}
+CLASSIFY = QUESTION + ONE_TYPE + KINDS["v1"]  # the text of #18, byte for byte
+# Issue #21, an experiment: one call that names the type and reads page 1. The rules
+# of the values and of the snippets are three lines of EXTRACT (v1), word for word.
+RULES = "\n".join(EXTRACT.splitlines()[3:6])
+COMBINED = """{question} {kinds}
+Then read the whole image: it is page 1 of {pages} of this document.
+Answer with JSON only, in this form: {{"document_type": "<type>", "values": {{...}}, \
+"snippets": {{...}}}}. For {nothing}, give "document_type" only.
+`values` follows the JSON schema of the type, below. Every key is required. Use null \
+for a value that is not on this page: never guess.
+{rules}
+JSON schema of `values` for each type:
+{schemas}"""
+MAX_FIRST = 64  # page-1 answers of combined calls that wait for `extract`
 CLASSIFY_SCHEMA = {
     "type": "object",
     "properties": {"document_type": {"type": "string", "enum": sorted(KNOWN)}},
@@ -229,7 +275,10 @@ class OmniSettings:
     form of the answer), `described` (`v1` with a description of each field) or
     `example` (`described` with one worked example). `scope` (issue #126) is what
     one extraction call holds: `page` (#18) or `document` (every page of a document
-    of two pages or more in one call; only with the prompt `v1`)."""
+    of two pages or more in one call; only with the prompt `v1`). `classify_prompt`
+    (issue #21) is the prompt of classify: `v1` (#18) or `v2` (what each type is).
+    `combined` (issue #21, an experiment): one call gives the type and reads page 1;
+    only with the prompt `v1` and the scope `page`."""
 
     dpi: int = DPI
     temperature: float = 0.2
@@ -239,6 +288,8 @@ class OmniSettings:
     timeout: float = TIMEOUT
     prompt: str = "v1"
     scope: str = "page"
+    classify_prompt: str = "v1"
+    combined: bool = False
 
     def __post_init__(self) -> None:
         # A value of another type would make another body or another config id for
@@ -249,13 +300,16 @@ class OmniSettings:
         if (
             any(type(v) is not int for v in wholes)
             or any(type(v) not in (int, float) for v in reals)
-            or type(self.thinking) is not bool
-            or type(self.prompt) is not str
-            or type(self.scope) is not str
+            or any(type(v) is not bool for v in (self.thinking, self.combined))
+            or any(
+                type(v) is not str
+                for v in (self.prompt, self.scope, self.classify_prompt)
+            )
         ):
             raise TypeError(
                 "dpi, max_tokens and reasoning_budget are int, temperature and "
-                "timeout are numbers, thinking is a bool, prompt and scope are str"
+                "timeout are numbers, thinking and combined are bool, prompt, scope "
+                "and classify_prompt are str"
             )
         # 0 and 0.0 are one setting: one body, one config id
         object.__setattr__(self, "temperature", float(self.temperature))
@@ -276,6 +330,14 @@ class OmniSettings:
             (
                 self.scope == "document" and self.prompt != "v1",
                 "scope document needs the prompt v1",
+            ),
+            (
+                self.classify_prompt not in KINDS,
+                f"classify_prompt must be one of {', '.join(KINDS)}",
+            ),
+            (
+                self.combined and (self.prompt, self.scope) != ("v1", "page"),
+                "combined needs the prompt v1 and the scope page",
             ),
             (budget is not None and not self.thinking, "a budget needs thinking on"),
             (
@@ -356,31 +418,83 @@ def document_prompt(kind: str, sent: int, pages: int, values: dict[str, Any]) ->
     )
 
 
-def prompt_sha256(prompt: str, scope: str = "page") -> str:
+def combined_schema() -> dict[str, Any]:
+    """The JSON schema of a combined answer (issue #21): one alternative per type,
+    made from `SCHEMAS`. Each names its type first; a type with fields then holds
+    the page answer of its schema (`answer_schema`). An experiment: the endpoint is
+    not proven to take `anyOf`, nor to enforce a schema, so `_read` checks all."""
+    options: list[dict[str, Any]] = []
+    defs: dict[str, Any] = {}
+    for kind in DocumentType:
+        one = {"type": "string", "enum": [kind.value]}
+        option: dict[str, Any] = {
+            "type": "object",
+            "properties": {"document_type": one},
+            "required": ["document_type"],
+            "additionalProperties": False,
+        }
+        if kind in SCHEMAS and kind not in NOTHING_TO_READ:
+            page = answer_schema(SCHEMAS[kind])
+            defs |= page.get("$defs", {})
+            option["properties"] |= page["properties"]
+            option["required"] += page["required"]
+        options.append(option)
+    return {"anyOf": options, "$defs": defs}
+
+
+def combined_prompt(classify_prompt: str, pages: int) -> str:
+    """The text of a combined call: the question and the types of a classify
+    prompt, then the rules of v1 and the schema of the values of each type."""
+    read = [k for k in DocumentType if k in SCHEMAS and k not in NOTHING_TO_READ]
+    return COMBINED.format(
+        question=QUESTION,
+        kinds=KINDS[classify_prompt],
+        pages=pages,
+        nothing=" and ".join(f'"{k.value}"' for k in DocumentType if k not in read),
+        rules=RULES,
+        schemas="\n".join(
+            f"{k.value}: {json.dumps(values_schema(SCHEMAS[k]))}" for k in read
+        ),
+    )
+
+
+def prompt_sha256(
+    prompt: str,
+    scope: str = "page",
+    classify_prompt: str = "v1",
+    combined: bool = False,
+) -> str:
     """SHA-256 of every text that a prompt of `PROMPTS` sends, apart from the
     schemas of #17: the classify prompt, the page template and, when the prompt
     uses them, the descriptions and the example. With the scope `document`, also
     the texts of a document call (a document of one page still uses the page
-    template)."""
-    parts = [CLASSIFY, EXTRACT_SCHEMA_ONLY if prompt == "schema-only" else EXTRACT]
+    template). With `combined`, also the template of a combined call."""
+    classify = QUESTION + ONE_TYPE + KINDS[classify_prompt]
+    parts = [classify, EXTRACT_SCHEMA_ONLY if prompt == "schema-only" else EXTRACT]
     if prompt in ("described", "example"):
         parts.append(json.dumps(DESCRIPTIONS, sort_keys=True))
     if prompt == "example":
         parts.append(EXAMPLE)
     if scope == "document":
         parts += [EXTRACT_DOCUMENT, ALL_PAGES, FIRST_PAGES, PAGE_MARK]
+    if combined:
+        parts.append(COMBINED)
     return hashlib.sha256("\n\0\n".join(parts).encode()).hexdigest()
 
 
 def config_id(settings: OmniSettings) -> str:
     """A short name of a configuration: the same settings and prompt texts give the
-    same id. The model and the endpoint are recorded apart in the report. The scope
-    `page` is left out, so a configuration of #18 to #125 keeps the id that the
-    saved reports hold."""
-    named = asdict(settings)
-    named["prompt_sha256"] = prompt_sha256(settings.prompt, settings.scope)
-    if settings.scope == "page":
-        del named["scope"]
+    same id. The model and the endpoint are recorded apart in the report. A default
+    of a setting that came after #20 is left out, so a configuration of #18 to #126
+    keeps the id that the saved reports hold."""
+    s = settings
+    named = asdict(s)
+    named["prompt_sha256"] = prompt_sha256(
+        s.prompt, s.scope, s.classify_prompt, s.combined
+    )
+    for name in ("scope", "classify_prompt", "combined"):
+        if named[name] == getattr(ISSUE_18, name):
+            del named[name]
     return hashlib.sha256(json.dumps(named, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -473,6 +587,21 @@ def _json(content: str | None, pairs: Callable[[list[Any]], Any] | None = None) 
         return None
 
 
+def _once(content: str | None) -> dict[str, Any] | None:
+    """The object of an answer, or None when it is no object or when it gives one
+    of its own keys twice: Python would keep the last one with no warning (which
+    type, which page is it?). A key twice inside a part of it does not count."""
+    twice: list[bool] = []
+
+    def unique(found: list[Any]) -> dict[Any, Any]:
+        twice.append(len({key for key, _ in found}) != len(found))
+        return dict(found)
+
+    answer = _json(content, unique)
+    # the outer object comes last
+    return answer if isinstance(answer, dict) and not twice[-1] else None
+
+
 def _blocks(content: str | None, count: int) -> tuple[list[Any], bool]:
     """The block of each of the `count` pages of a document answer (issue #126), in
     page order, and whether the answer names these pages and nothing else.
@@ -483,14 +612,8 @@ def _blocks(content: str | None, count: int) -> tuple[list[Any], bool]:
     page and makes the answer incomplete. No page number is made up, moved into the
     range or guessed. An answer that is not an object, or that gives one page key
     twice (which of the two is the page?), gives no block at all."""
-    twice: list[bool] = []
-
-    def unique(found: list[Any]) -> dict[Any, Any]:
-        twice.append(len({key for key, _ in found}) != len(found))
-        return dict(found)
-
-    answer = _json(content, unique)
-    if not isinstance(answer, dict) or twice[-1]:  # the outer object comes last
+    answer = _once(content)
+    if answer is None:
         return [None] * count, False
     names = [f"page_{n}" for n in range(1, count + 1)]
     return [answer.get(name) for name in names], set(answer) == set(names)
@@ -649,22 +772,47 @@ class OmniReader:
         self._client = client or httpx.Client(timeout=settings.timeout)
         self._sleep = sleep
         self._types: dict[str, str] = {}  # SHA-256 of the bytes -> type
+        # Issue #21, combined calls only: SHA-256 of the bytes -> the answer of the
+        # call, kept from `classify` until the first `extract` of these bytes takes
+        # it. The answer is one object with its own `document_type`: `extract`
+        # uses it only as that type, so a type and values of two answers never
+        # mix. It holds no document id: `extract` gives each field its source. At
+        # most MAX_FIRST wait (one answer is 2,048 tokens at most); the oldest goes
+        # first, and `extract` then reads page 1 with a page call.
+        self._first: OrderedDict[str, Any] = OrderedDict()
+        # Issue #21, for the harness (not in the Reader contract): how the last
+        # `classify` ended. "answer": the model gave a type ("unknown" too);
+        # "unreadable": no page, no call; "failed": no answer, or not a type.
+        self.last_classify: str | None = None
 
     def classify(self, document: Document, data: bytes) -> str:
         """From page 1. Only a type the model gave is kept, so a failure is retried
         on the next call; `extract` reuses the type, so both agree."""
         digest = hashlib.sha256(data).hexdigest()
+        self.last_classify = "answer"
         if digest in self._types:
             return self._types[digest]
         found = pages(data, first=1, dpi=self.settings.dpi)
         if not found:
+            self.last_classify = "unreadable"
             return DocumentType.unknown.value
-        answer = _json(self._post(CLASSIFY, found[0], CLASSIFY_SCHEMA))
-        kind = answer.get("document_type") if isinstance(answer, dict) else None
-        if kind not in KNOWN:
+        s = self.settings
+        if s.combined:
+            prompt = combined_prompt(s.classify_prompt, _length(data))
+            answer = _once(self._post(prompt, found[0], combined_schema()))
+        else:
+            prompt = QUESTION + ONE_TYPE + KINDS[s.classify_prompt]
+            answer = _once(self._post(prompt, found[0], CLASSIFY_SCHEMA))
+        kind = answer.get("document_type") if answer else None
+        if not isinstance(kind, str) or kind not in KNOWN:
+            self.last_classify = "failed"
             return DocumentType.unknown.value
-        self._types[digest] = str(kind)
-        return str(kind)
+        self._types[digest] = kind
+        if s.combined and DocumentType(kind) not in NOTHING_TO_READ:
+            self._first[digest] = answer
+            if len(self._first) > MAX_FIRST:
+                self._first.popitem(last=False)
+        return kind
 
     def _post(self, prompt: str, page: Page, schema: dict[str, Any]) -> str | None:
         """The content of the answer to a prompt and one page image, or None."""
@@ -746,19 +894,36 @@ class OmniReader:
         if self.settings.scope == "document" and len(found) > 1:
             answers, complete = self._document_answers(schema, kind, found, length)
         else:  # a document of one page is read as in #18, in both scopes
-            answers, complete = self._page_answers(schema, kind, found, length), True
+            # A combined call (#21) already read page 1: its answer is used once,
+            # and only as the type that it names itself. Two threads can classify
+            # the same bytes and get two types: the answer of the other type is
+            # then dropped, and page 1 is read with a page call.
+            first = self._first.pop(hashlib.sha256(data).hexdigest(), None)
+            if first is not None and first.get("document_type") != kind.value:
+                first = None
+            answers = self._page_answers(schema, kind, found, length, first)
+            complete = True
         return _merge(document.id, kind, schema, found, length, answers, complete)
 
     def _page_answers(
-        self, schema: type[BaseModel], kind: DocumentType, found: list[Page], pages: int
+        self,
+        schema: type[BaseModel],
+        kind: DocumentType,
+        found: list[Page],
+        pages: int,
+        first: Any = None,
     ) -> list[Answer | None]:
         """One call per page (#18): the answer of each page, None when it is not
-        an answer that can be trusted."""
+        an answer that can be trusted. `first` is the answer of a combined call
+        (#21): page 1 is then read from it, with the same checks and no call."""
         described = self.settings.prompt in ("described", "example")
         form = answer_schema(schema, described)
         sent = values_schema(schema, described)
         answers = []
         for number, page in enumerate(found, 1):
+            if number == 1 and first is not None:
+                answers.append(_read(schema, first))
+                continue
             prompt = page_prompt(self.settings.prompt, kind.value, number, pages, sent)
             answers.append(_read(schema, _json(self._post(prompt, page, form))))
         return answers

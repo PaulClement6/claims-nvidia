@@ -34,6 +34,15 @@ def test_a_classify_answer_nested_too_deep_gives_unknown() -> None:
     assert Stub(DEEP).reader().classify(doc(), BOOKING.read_bytes()) == "unknown"
 
 
+@pytest.mark.parametrize("kind", [["repair_invoice"], {"type": "receipt"}, 7, None])
+def test_a_document_type_that_is_not_a_text_gives_unknown(kind: Any) -> None:
+    """Issue #21: a list or an object cannot be looked up in a set (`TypeError`), so
+    `classify` and `extract` raised. The endpoint is not proven to enforce the enum."""
+    reader = Stub({"document_type": kind}, {"document_type": kind}).reader()
+    assert reader.classify(doc(), BOOKING.read_bytes()) == "unknown"
+    assert reader.extract(doc(), BOOKING.read_bytes(), "travel").fields == []
+
+
 def test_the_json_of_an_answer_is_none_when_it_is_nested_too_deep() -> None:
     assert omni._json(DEEP) is None
     assert omni._json("[" * 50 + "]" * 50) is not None  # a normal depth is read

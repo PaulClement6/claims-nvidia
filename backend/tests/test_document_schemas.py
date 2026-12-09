@@ -32,7 +32,11 @@ def _input_json(expected: dict[str, Any], schema: type[BaseModel]) -> str:
 @pytest.mark.parametrize("path", EXPECTED, ids=IDS)
 def test_every_expected_file_validates_against_its_schema(path: Path) -> None:
     expected = _read(path)
-    schema = SCHEMAS[DocumentType(expected["document_type"])]
+    kind = DocumentType(expected["document_type"])
+    if kind is DocumentType.unknown:  # no claim document (C1, issue #21): no schema
+        assert expected["fields"] == [] and expected["line_items"] == []
+        return
+    schema = SCHEMAS[kind]
     names = [f["name"] for f in expected["fields"]]
 
     assert len(names) == len(set(names))
