@@ -92,8 +92,13 @@ def test_a_document_with_a_type_and_no_field_read_goes_to_a_person() -> None:
     out, reasons = route(travel_claim(documents=docs), [], TRAVEL)
     assert out == Outcome.handler_review
     assert reasons == ["No field was read in a document: D-med.pdf."]
-    # a document that is not read yet has no type: it is not this rule
-    docs[2] = document("D-med", "unknown", {})
-    assert route(travel_claim(documents=docs), [], TRAVEL)[0] == (
-        Outcome.straight_through
-    )
+
+
+def test_an_unknown_document_that_is_not_required_goes_to_a_person() -> None:
+    # issue #136 (found by Nikola): the reader gives `unknown` and no field when the
+    # model abstains and also when the read failed. R001 sees such a document only
+    # when a required type is then missing, so an extra document reached no rule.
+    docs = [*travel_documents(), document("D-extra", "unknown", {})]
+    out, reasons = route(travel_claim(documents=docs), [], TRAVEL)
+    assert out == Outcome.handler_review
+    assert reasons == ["No field was read in a document: D-extra.pdf."]
